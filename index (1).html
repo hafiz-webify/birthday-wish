@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A birthday surprise for you</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background-attachment:fixed;font-family:Fredoka,sans-serif;color:#fff4ea;
+  background:radial-gradient(circle at 50% 65%,#6b2a68,#2a1245 55%,#140a2e)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+body.locked{overflow:hidden}
+section.page{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px 16px}
+#sky{background:linear-gradient(#030318,#0d1140 65%,#3a1a5c)}
+#moon{position:absolute;top:8%;right:10%;width:70px;height:70px;border-radius:50%;box-shadow:-18px 12px 0 #ffeab0;transform:translate(18px,-12px)}
+.down{position:absolute;bottom:24px;z-index:1;animation:bob 2s infinite}
+h2{font:400 clamp(2.4rem,8vw,4rem) Sacramento,cursive;color:#ffd27a;z-index:1}
+.stage{width:220px;height:280px;perspective:900px}
+#ring{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:spin 20s linear infinite}
+.stage:hover #ring{animation-play-state:paused}
+.face{position:absolute;inset:0;border-radius:22px;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:18px;font-size:1.15rem;background:linear-gradient(145deg,#ff7aa8,#6b3fb0);border:2px solid #ffffff55;backface-visibility:hidden;transform:rotateY(calc(var(--i)*60deg)) translateZ(230px)}
+.face b{font-size:3.5rem}
+#box{all:unset;cursor:pointer;position:relative;width:160px;height:160px;margin:100px 0 40px;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(35deg);transition:transform 1s}
+#box:focus-visible{outline:3px solid #7ef0d0;outline-offset:30px}
+#box i{position:absolute;inset:0;background:linear-gradient(90deg,#e8457c 42%,#ffd27a 42% 58%,#e8457c 58%);border:1px solid #0003;transform:rotateY(var(--r)) translateZ(80px)}
+#box i.lid{background:#ff6b9d;transform:rotateX(90deg) translateZ(80px);transition:transform 1s}
+#box i.base{background:#9c2755;transform:rotateX(-90deg) translateZ(80px)}
+#box em{position:absolute;inset:0;font-size:5rem;font-style:normal;display:grid;place-items:center;transition:transform 1.2s,opacity 1s;opacity:0}
+#box.open .lid{transform:translateY(-110px) rotateX(125deg) translateZ(80px)}
+#box.open em{opacity:1;transform:translateY(-150px) rotateY(-35deg) scale(1.3)}
+.sr{position:absolute;opacity:0}
+@keyframes spin{to{transform:rotateY(-360deg)}}
+h1{font-family:Sacramento,cursive;font-weight:400;font-size:clamp(3rem,11vw,6.5rem);line-height:1;color:#ffd27a;text-shadow:0 0 28px #ff8a5c99}
+button{font:600 1.05rem Fredoka,sans-serif;border:0;border-radius:99px;padding:14px 28px;background:#ffd27a;color:#2a1245;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #7ef0d0;outline-offset:3px}
+#login{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:20px;perspective:900px;transition:opacity .8s,visibility .8s}
+#card{width:min(380px,100%);text-align:center;padding:36px 26px;border-radius:28px;background:#ffffff14;border:1px solid #ffffff33;backdrop-filter:blur(12px);transition:transform .2s}
+#gift{font-size:4rem;animation:bob 2s ease-in-out infinite}
+input{width:100%;margin:20px 0 12px;padding:14px;border-radius:14px;border:2px solid #ffffff44;background:#0003;color:#fff;font:600 1.4rem Fredoka;text-align:center;letter-spacing:4px}
+#msg{min-height:1.4em;margin-top:10px;color:#ff9db5}
+.shake{animation:shake .4s}
+.hide{opacity:0;visibility:hidden}
+#party footer{position:absolute;left:0;right:0;bottom:24px;z-index:1;padding:0 16px;pointer-events:none}
+footer button{pointer-events:auto;margin:10px 4px 0}
+#wish{max-width:34rem;margin:auto;font-size:1.1rem;text-shadow:0 2px 8px #000}
+@keyframes bob{50%{transform:translateY(-12px) rotate(8deg)}}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+</style>
+</head>
+<body class="locked">
+<main id="party" class="hide">
+  <section class="page" id="sky">
+    <h1 id="title" class="sr">Happy Birthday!</h1>
+    <canvas id="fw" aria-hidden="true"></canvas><div id="moon"></div>
+    <a class="down" href="#cake"><button>See your cake</button></a>
+  </section>
+  <section class="page" id="cake">
+    <footer>
+      <p id="wish">Make a wish, then blow out the candles. Drag to spin your cake.</p>
+      <button id="blow">Blow out the candles</button>
+      <button id="mute">Pause music</button>
+    </footer>
+  </section>
+  <section class="page">
+    <h2>Wishes for you</h2>
+    <div class="stage"><div id="ring"><div class="face" style="--i:0"><b>🌟</b>Keep shining bright</div><div class="face" style="--i:1"><b>🚀</b>Big dreams, bigger wins</div><div class="face" style="--i:2"><b>😄</b>Laugh every single day</div><div class="face" style="--i:3"><b>💪</b>Stay healthy and strong</div><div class="face" style="--i:4"><b>🤝</b>Friends who stay forever</div><div class="face" style="--i:5"><b>🎯</b>Every goal, achieved</div></div></div>
+  </section>
+  <section class="page">
+    <h2>One more surprise</h2>
+    <button id="box" aria-label="Open the gift"><i style="--r:0deg"></i><i style="--r:90deg"></i><i style="--r:180deg"></i><i style="--r:270deg"></i><i class="lid"></i><i class="base"></i><em>💝</em></button>
+    <p id="gmsg" aria-live="polite">Tap the gift to open it</p>
+  </section>
+  <section class="page">
+    <h2>Have the best year yet</h2>
+    <p>Made with love, just for you.</p>
+    <a href="#sky"><button>Watch the fireworks again</button></a>
+  </section>
+</main>
+
+<section id="login">
+  <form id="card">
+    <div id="gift">🎁</div>
+    <h1>For you</h1>
+    <p>Enter your year of birth to open your surprise</p>
+    <input id="year" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year of birth" autocomplete="off">
+    <button>Open my surprise</button>
+    <p id="msg" role="alert"></p>
+  </form>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ===== CHANGE THESE ===== */
+const CONFIG = {
+  name: "Maryam Nawaz",   // birthday person's name
+  year: "2016",     // their birth year ("" accepts any year)
+  wish: "May your life be full of joy, success and sweet surprises. 💖",
+  song: ""          // e.g. "song.mp3" to use your own music file
+};
+/* ======================== */
+const $ = id => document.getElementById(id);
+history.scrollRestoration = 'manual';
+const name = new URLSearchParams(location.search).get('name') || CONFIG.name;
+$('title').textContent = `Happy Birthday, ${name}!`;
+
+/* ---- Music ---- */
+let ac, gain, audio, playing = false, timer;
+const tune = [[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],
+  [67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,2]];
+function loop(){
+  let t = ac.currentTime + .1;
+  for (const [n, beats] of tune) {
+    const d = beats * .5, o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = 440 * 2 ** ((n - 69) / 12);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(.25, t + .02);
+    g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(gain); o.start(t); o.stop(t + d); t += d;
+  }
+  timer = setTimeout(loop, (t - ac.currentTime + 1) * 1000);
+}
+function startMusic(){
+  if (playing) return;
+  playing = true;
+  if (CONFIG.song) {
+    audio = audio || Object.assign(new Audio(CONFIG.song), {loop:true});
+    audio.play().catch(() => playing = false);
+  } else {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    gain = ac.createGain(); gain.connect(ac.destination);
+    ac.resume(); loop();
+  }
+}
+function stopMusic(){
+  playing = false; clearTimeout(timer);
+  if (audio) audio.pause();
+  if (ac) { ac.close(); ac = null; }
+}
+// Browsers only allow sound after the first tap or key press
+addEventListener('pointerup', startMusic, {once:true});
+addEventListener('keydown', startMusic, {once:true});
+$('mute').onclick = () => {
+  playing ? stopMusic() : startMusic();
+  $('mute').textContent = playing ? 'Pause music' : 'Play music';
+};
+
+/* ---- Login ---- */
+$('card').onsubmit = e => {
+  e.preventDefault();
+  const v = $('year').value.trim();
+  if (!/^(19|20)\d\d$/.test(v) || (CONFIG.year && v !== CONFIG.year)) {
+    $('msg').textContent = "That year doesn't match. Try again.";
+    $('card').classList.remove('shake'); void $('card').offsetWidth; $('card').classList.add('shake');
+    return;
+  }
+  startMusic();
+  $('login').classList.add('hide');
+  $('party').classList.remove('hide');
+  document.body.classList.remove('locked'); scrollTo(0,0);
+  startSky();
+};
+new IntersectionObserver(e => e[0].isIntersecting && burst(), {threshold:.6}).observe($('cake'));
+$('box').onclick = () => {
+  const open = $('box').classList.toggle('open');
+  $('gmsg').textContent = open ? `${name}, you are truly special. Happy Birthday! 🎉` : 'Tap the gift to open it';
+};
+
+/* ---- Night sky, fireworks and sky writing ---- */
+function startSky(){
+  const c = $('fw'), x = c.getContext('2d');
+  let W, H, stars, letters, sparks = [], rockets = [], start = performance.now();
+  function setup(){
+    W = c.width = c.clientWidth; H = c.height = c.clientHeight;
+    stars = Array.from({length:180}, () => [Math.random()*W, Math.random()*H, Math.random()*1.6]);
+    const o = document.createElement('canvas'), q = o.getContext('2d');
+    o.width = W; o.height = H; q.textAlign = 'center';
+    [['Happy Birthday', .42], [name, .58]].forEach(([text, y]) => {
+      let size = Math.min(150, W/4);
+      do q.font = `${size--}px Sacramento, cursive`; while (q.measureText(text).width > W*.9);
+      q.fillText(text, W/2, H*y);
+    });
+    const d = q.getImageData(0,0,W,H).data, gap = W < 600 ? 3 : 4;
+    letters = [];
+    for (let py=0; py<H; py+=gap) for (let px=0; px<W; px+=gap)
+      if (d[(py*W+px)*4+3] > 128) letters.push({x:Math.random()*W, y:H+Math.random()*H, tx:px, ty:py});
+  }
+  function explode(px, py){
+    const hue = Math.random()*360;
+    for (let i=0;i<80;i++){ const a=Math.random()*7, v=Math.random()*5+1;
+      sparks.push({x:px, y:py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, hue}); }
+  }
+  c.onpointerdown = e => explode(e.offsetX, e.offsetY);
+  function draw(t){
+    x.clearRect(0,0,W,H);
+    stars.forEach(([a,b,r],i) => { x.globalAlpha = .5+.5*Math.sin(t*.002+i); x.fillStyle = '#fff'; x.fillRect(a,b,r,r); });
+    if (Math.random() < .035) rockets.push({x:W*(.1+Math.random()*.8), y:H, ty:H*(.1+Math.random()*.4)});
+    x.globalAlpha = 1; x.fillStyle = '#fff2c0';
+    rockets = rockets.filter(r => { r.y -= 9; x.fillRect(r.x, r.y, 3, 12);
+      if (r.y > r.ty) return true; explode(r.x, r.y); return false; });
+    sparks = sparks.filter(p => { p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy = p.vy*.97+.05; p.life -= .014;
+      if (p.life <= 0) return false;
+      x.globalAlpha = p.life; x.fillStyle = `hsl(${p.hue} 100% 65%)`; x.fillRect(p.x, p.y, 3, 3); return true; });
+    if (t - start > 1500) letters.forEach((p,i) => {
+      p.x += (p.tx-p.x)*.05; p.y += (p.ty-p.y)*.05;
+      x.globalAlpha = .75+.25*Math.sin(t*.005+i); x.fillStyle = '#ffd27a'; x.fillRect(p.x, p.y, 2.5, 2.5); });
+    requestAnimationFrame(draw);
+  }
+  document.fonts.load('80px Sacramento').catch(()=>{}).then(() => {
+    setup(); addEventListener('resize', setup); requestAnimationFrame(draw);
+  });
+}
+$('login').onpointermove = e => {
+  $('card').style.transform = `rotateY(${(e.clientX/innerWidth-.5)*16}deg) rotateX(${(.5-e.clientY/innerHeight)*16}deg)`;
+};
+
+/* ---- 3D scene ---- */
+let burst = () => {};
+if (window.THREE) {
+const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, .1, 100);
+const R = new T.WebGLRenderer({antialias:true, alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+$('cake').prepend(R.domElement);
+scene.add(new T.HemisphereLight(0xffffff, 0x5a2a6a, .85));
+const sun = new T.DirectionalLight(0xfff0dd, .6); sun.position.set(4,6,5); scene.add(sun);
+const mesh = (geo, color, x=0, y=0, z=0, parent=scene) => {
+  const m = new T.Mesh(geo, new T.MeshPhongMaterial({color, shininess:70}));
+  m.position.set(x,y,z); parent.add(m); return m;
+};
+const cake = new T.Group(); scene.add(cake);
+mesh(new T.CylinderGeometry(2.5,2.5,.15,64), 0xffd27a, 0,-1.6,0, cake);
+[[2.1,-1.05,0xff7aa8],[1.55,-.1,0x8fe8d0],[1,.8,0xb79cff]].forEach(([r,y,c]) => {
+  mesh(new T.CylinderGeometry(r,r,.9,64), c, 0,y,0, cake);
+  mesh(new T.TorusGeometry(r,.1,12,64), 0xfff4ea, 0,y+.45,0, cake).rotation.x = Math.PI/2;
+  for (let i=0;i<r*9;i++){ const a=i/(r*9)*Math.PI*2;
+    mesh(new T.SphereGeometry(.09,10,10), 0xffd27a, Math.cos(a)*r, y-.1, Math.sin(a)*r, cake); }
+});
+const flames = [];
+for (let i=0;i<5;i++){
+  const a=i/5*Math.PI*2, x=Math.cos(a)*.55, z=Math.sin(a)*.55;
+  mesh(new T.CylinderGeometry(.06,.06,.55,10), 0xfff4ea, x,1.55,z, cake);
+  const f = mesh(new T.SphereGeometry(.11,12,12), 0xffb347, x,1.97,z, cake);
+  f.material.emissive.set(0xff8a00); flames.push(f);
+}
+const glow = new T.PointLight(0xffa040, 1, 7); glow.position.y = 2.2; cake.add(glow);
+
+const colors = [0xff5c8a,0xffd27a,0x7ef0d0,0xb79cff,0x6ec6ff];
+const balloons = Array.from({length:16}, (_,i) => {
+  const g = new T.Group(); scene.add(g);
+  mesh(new T.SphereGeometry(.45,24,24), colors[i%5], 0,0,0, g).scale.y = 1.25;
+  mesh(new T.CylinderGeometry(.008,.008,1.4,4), 0xffffff, 0,-1.25,0, g);
+  g.position.set((i%2?1:-1)*(2.8+Math.random()*4), Math.random()*14-7, -Math.random()*6);
+  return g;
+});
+const confetti = Array.from({length:220}, (_,i) => {
+  const m = mesh(new T.PlaneGeometry(.12,.2), colors[i%5]);
+  m.material.side = T.DoubleSide; m.visible = false; return m;
+});
+burst = () => confetti.forEach(c => {
+  c.visible = true; c.position.set(0,1,0);
+  c.userData.v = new T.Vector3((Math.random()-.5)*.25, Math.random()*.2+.05, (Math.random()-.5)*.2);
+});
+$('blow').onclick = () => {
+  const lit = flames[0].visible;
+  flames.forEach(f => f.visible = !lit);
+  glow.intensity = lit ? 0 : 1;
+  $('wish').textContent = lit ? CONFIG.wish : 'Make a wish, then blow out the candles.';
+  $('blow').textContent = lit ? 'Light them again' : 'Blow out the candles';
+  if (lit) burst();
+};
+let spin = 0, drag = null;
+R.domElement.onpointerdown = e => drag = e.clientX;
+addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', e => { if (drag !== null) { spin += (e.clientX-drag)*.01; drag = e.clientX; } });
+const resize = () => {
+  const w=$('cake').clientWidth, h=$('cake').clientHeight; R.setSize(w,h,false); cam.aspect = w/h;
+  cam.position.set(0, 2.5, Math.max(10, 8/cam.aspect)); cam.lookAt(0,0,0); cam.updateProjectionMatrix();
+};
+addEventListener('resize', resize); resize();
+(function tick(ms){
+  cake.rotation.y = spin + ms*.0003;
+  flames.forEach((f,i) => f.scale.set(1, 1.5+Math.sin(ms*.012+i*2)*.3, 1));
+  balloons.forEach((b,i) => { b.position.y += .012+(i%3)*.004; b.rotation.z = Math.sin(ms*.001+i)*.12;
+    if (b.position.y > 8) b.position.y = -8; });
+  confetti.forEach(c => { if (!c.visible) return; const v = c.userData.v;
+    v.y -= .004; v.multiplyScalar(.985); c.position.add(v); c.rotation.x += .15; c.rotation.y += .1;
+    if (c.position.y < -7) c.visible = false; });
+  R.render(scene, cam); requestAnimationFrame(tick);
+})(0);
+} else {
+  $('blow').onclick = () => $('wish').textContent = CONFIG.wish;
+}
+</script>
+</body>
+</html>
