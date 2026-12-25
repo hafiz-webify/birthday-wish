@@ -46,6 +46,17 @@ footer button{pointer-events:auto;margin:10px 4px 0}
 #wish{max-width:34rem;margin:auto;font-size:1.1rem;text-shadow:0 2px 8px #000}
 @keyframes bob{50%{transform:translateY(-12px) rotate(8deg)}}
 @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#letter{max-width:32rem;width:100%;min-height:12em;padding:24px;border-radius:22px;background:#ffffff14;border:1px solid #ffffff33;font-size:1.1rem;line-height:1.7}
+a button{position:relative}
+.down{z-index:2}
+@media (max-width:600px){
+  .stage{width:170px;height:230px}
+  .face{font-size:1rem;transform:rotateY(calc(var(--i)*60deg)) translateZ(165px)}
+  #card{padding:28px 18px}
+  footer button{font-size:.95rem;padding:12px 18px}
+  #wish{font-size:1rem}
+  #moon{width:48px;height:48px}
+}
 </style>
 </head>
 <body class="locked">
@@ -72,7 +83,8 @@ footer button{pointer-events:auto;margin:10px 4px 0}
     <p id="gmsg" aria-live="polite">Tap the gift to open it</p>
   </section>
   <section class="page">
-    <h2>Have the best year yet</h2>
+    <h2>A letter for you</h2>
+    <p id="letter"></p>
     <p>Made with love, just for you.</p>
     <a href="#sky"><button>Watch the fireworks again</button></a>
   </section>
@@ -93,10 +105,11 @@ footer button{pointer-events:auto;margin:10px 4px 0}
 <script>
 /* ===== CHANGE THESE ===== */
 const CONFIG = {
-  name: "Maryam Nawaz",   // birthday person's name
-  year: "2016",     // their birth year ("" accepts any year)
-  wish: "May your life be full of joy, success and sweet surprises. 💖",
-  song: ""          // e.g. "song.mp3" to use your own music file
+  name: "Yasir",   // birthday person's name
+  year: "2008",     // their birth year ("" accepts any year)
+  wish: "May your year be full of joy, success and sweet surprises. 💖",
+  song: "",         // e.g. "song.mp3" to use your own music file
+  letter: "You are not just a friend, you are one of the best parts of my life. Thank you for every laugh, every talk and for always being there. I hope this year gives you all the happiness you give to others. Happy Birthday! 💖"
 };
 /* ======================== */
 const $ = id => document.getElementById(id);
@@ -166,29 +179,47 @@ $('box').onclick = () => {
   $('gmsg').textContent = open ? `${name}, you are truly special. Happy Birthday! 🎉` : 'Tap the gift to open it';
 };
 
+new IntersectionObserver((e, ob) => {
+  if (!e[0].isIntersecting) return;
+  ob.disconnect();
+  const chars = Array.from(CONFIG.letter); let i = 0;
+  const type = setInterval(() => { $('letter').textContent += chars[i++]; if (i >= chars.length) clearInterval(type); }, 40);
+}, {threshold:.8}).observe($('letter'));
+
 /* ---- Night sky, fireworks and sky writing ---- */
 function startSky(){
   const c = $('fw'), x = c.getContext('2d');
-  let W, H, stars, letters, sparks = [], rockets = [], start = performance.now();
+  let W, H, stars, letters, gap, sparks = [], rockets = [], start = performance.now();
+  let lastW = 0;
   function setup(){
-    W = c.width = c.clientWidth; H = c.height = c.clientHeight;
+    if (c.clientWidth === lastW) return;   // ignore mobile address-bar resizes
+    lastW = c.clientWidth;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = c.clientWidth; H = c.clientHeight; c.width = W*dpr; c.height = H*dpr; x.setTransform(dpr,0,0,dpr,0,0);
     stars = Array.from({length:180}, () => [Math.random()*W, Math.random()*H, Math.random()*1.6]);
     const o = document.createElement('canvas'), q = o.getContext('2d');
-    o.width = W; o.height = H; q.textAlign = 'center';
-    [['Happy Birthday', .42], [name, .58]].forEach(([text, y]) => {
-      let size = Math.min(150, W/4);
-      do q.font = `${size--}px Sacramento, cursive`; while (q.measureText(text).width > W*.9);
+    o.width = W; o.height = H; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#000';
+    const lines = W < 600 ? [['Happy', .30], ['Birthday', .43], [name, .59]] : [['Happy Birthday', .38], [name, .58]];
+    lines.forEach(([text, y]) => {
+      let size = Math.floor(Math.min(160, H*.14, W*.24));
+      do q.font = `600 ${size--}px Fredoka, sans-serif`; while (size > 12 && q.measureText(text).width > W*.88);
       q.fillText(text, W/2, H*y);
     });
-    const d = q.getImageData(0,0,W,H).data, gap = W < 600 ? 3 : 4;
+    const d = q.getImageData(0,0,W,H).data;
+    gap = W < 600 ? 3 : 5;
     letters = [];
     for (let py=0; py<H; py+=gap) for (let px=0; px<W; px+=gap)
       if (d[(py*W+px)*4+3] > 128) letters.push({x:Math.random()*W, y:H+Math.random()*H, tx:px, ty:py});
   }
   function explode(px, py){
     const hue = Math.random()*360;
-    for (let i=0;i<80;i++){ const a=Math.random()*7, v=Math.random()*5+1;
-      sparks.push({x:px, y:py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, hue}); }
+    const heart = Math.random() < .35, k = W < 600 ? .7 : 1;
+    for (let i=0;i<80;i++){
+      const a = i/80*Math.PI*2, v = Math.random()*5+1;
+      const vx = heart ? Math.sin(a)**3*4.5 : Math.cos(a)*v;
+      const vy = heart ? -(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*.28 : Math.sin(a)*v;
+      sparks.push({x:px, y:py, vx:vx*k, vy:vy*k, life:1, hue: heart ? 340 : hue});
+    }
   }
   c.onpointerdown = e => explode(e.offsetX, e.offsetY);
   function draw(t){
@@ -203,10 +234,10 @@ function startSky(){
       x.globalAlpha = p.life; x.fillStyle = `hsl(${p.hue} 100% 65%)`; x.fillRect(p.x, p.y, 3, 3); return true; });
     if (t - start > 1500) letters.forEach((p,i) => {
       p.x += (p.tx-p.x)*.05; p.y += (p.ty-p.y)*.05;
-      x.globalAlpha = .75+.25*Math.sin(t*.005+i); x.fillStyle = '#ffd27a'; x.fillRect(p.x, p.y, 2.5, 2.5); });
+      x.globalAlpha = .75+.25*Math.sin(t*.005+i); x.fillStyle = '#ffd27a'; x.fillRect(p.x, p.y, gap*.7, gap*.7); });
     requestAnimationFrame(draw);
   }
-  document.fonts.load('80px Sacramento').catch(()=>{}).then(() => {
+  document.fonts.load('600 80px Fredoka').catch(()=>{}).then(() => {
     setup(); addEventListener('resize', setup); requestAnimationFrame(draw);
   });
 }
@@ -274,7 +305,7 @@ addEventListener('pointerup', () => drag = null);
 addEventListener('pointermove', e => { if (drag !== null) { spin += (e.clientX-drag)*.01; drag = e.clientX; } });
 const resize = () => {
   const w=$('cake').clientWidth, h=$('cake').clientHeight; R.setSize(w,h,false); cam.aspect = w/h;
-  cam.position.set(0, 2.5, Math.max(10, 8/cam.aspect)); cam.lookAt(0,0,0); cam.updateProjectionMatrix();
+  cam.position.set(0, 2.5, Math.max(10, 6.8/cam.aspect)); cam.lookAt(0,0,0); cam.updateProjectionMatrix();
 };
 addEventListener('resize', resize); resize();
 (function tick(ms){
