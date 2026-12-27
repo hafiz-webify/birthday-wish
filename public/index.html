@@ -123,8 +123,19 @@ const name = new URLSearchParams(location.search).get('name') || CONFIG.name;
 $('title').textContent = `Happy Birthday, ${name}!`;
 
 /* ---- Music ---- */
-let ac, gain, audio, playing = false, timer;
-if (CONFIG.song) { audio = new Audio(); audio.preload = 'auto'; audio.loop = true; audio.src = CONFIG.song; audio.load(); }
+let ac, gain, playing = false, timer;
+// download the whole song while the visitor is typing
+const songData = CONFIG.song ? fetch(CONFIG.song).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }) : null;
+if (songData) songData.catch(() => {});
+function songError(text){ $('msg').textContent = $('wish').textContent = text; }
+function playSong(ctx){
+  songData.then(data => ctx.decodeAudioData(data.slice(0), buffer => {
+    if (ctx !== ac) return;   // paused while loading
+    const src = ctx.createBufferSource();
+    src.buffer = buffer; src.loop = true; src.connect(ctx.destination); src.start();
+  }, () => songError('Song file format is not supported on this phone.')))
+  .catch(() => songError('Song could not be downloaded.'));
+}
 const tune = [[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],
   [67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,2]];
 function loop(){
@@ -142,20 +153,18 @@ function loop(){
 function startMusic(){
   if (playing) return;
   playing = true;
-  if (CONFIG.song) {
-    audio = audio || Object.assign(new Audio(CONFIG.song), {loop:true});
-    audio.play().catch(() => playing = false);
-  } else {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    gain = ac.createGain(); gain.connect(ac.destination);
-    ac.resume(); loop();
-  }
+  if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone silent switch
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  ac.resume();
+  if (CONFIG.song) return playSong(ac);
+  gain = ac.createGain(); gain.connect(ac.destination);
+  loop();
 }
 function stopMusic(){
   playing = false; clearTimeout(timer);
-  if (audio) audio.pause();
   if (ac) { ac.close(); ac = null; }
 }
+addEventListener('touchend', () => ac && ac.resume());
 // Browsers only allow sound after the first tap or key press
 addEventListener('pointerup', startMusic, {once:true});
 addEventListener('keydown', startMusic, {once:true});
