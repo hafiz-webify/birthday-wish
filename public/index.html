@@ -124,6 +124,7 @@ $('title').textContent = `Happy Birthday, ${name}!`;
 
 /* ---- Music ---- */
 let ac, gain, audio, playing = false, timer;
+if (CONFIG.song) { audio = new Audio(); audio.preload = 'auto'; audio.loop = true; audio.src = CONFIG.song; audio.load(); }
 const tune = [[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],
   [67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,2]];
 function loop(){
