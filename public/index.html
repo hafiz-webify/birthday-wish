@@ -57,6 +57,9 @@ a button{position:relative}
   #wish{font-size:1rem}
   #moon{width:48px;height:48px}
 }
+#count{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(circle,#3a1a5c,#07071f)}
+#count b{font-size:min(55vw,16rem);color:#ffd27a;text-shadow:0 0 40px #ff8a5c;animation:pop 1s ease-out both}
+@keyframes pop{0%{transform:scale(.2) rotateY(-90deg);opacity:0}35%{transform:scale(1.1);opacity:1}100%{transform:scale(.8);opacity:0}}
 </style>
 </head>
 <body class="locked">
@@ -90,6 +93,8 @@ a button{position:relative}
   </section>
 </main>
 
+<div id="count" class="hide" aria-live="assertive"></div>
+
 <section id="login">
   <form id="card">
     <div id="gift">🎁</div>
@@ -108,7 +113,7 @@ const CONFIG = {
   name: "Yasir",   // birthday person's name
   year: "2008",     // their birth year ("" accepts any year)
   wish: "May your year be full of joy, success and sweet surprises. 💖",
-  song: "",         // e.g. "song.mp3" to use your own music file
+  song: "song.mp3",         // e.g. "song.mp3" to use your own music file
   letter: "You are not just a friend, you are one of the best parts of my life. Thank you for every laugh, every talk and for always being there. I hope this year gives you all the happiness you give to others. Happy Birthday! 💖"
 };
 /* ======================== */
@@ -159,6 +164,7 @@ $('mute').onclick = () => {
 };
 
 /* ---- Login ---- */
+let counting = false;
 $('card').onsubmit = e => {
   e.preventDefault();
   const v = $('year').value.trim();
@@ -168,10 +174,20 @@ $('card').onsubmit = e => {
     return;
   }
   startMusic();
-  $('login').classList.add('hide');
-  $('party').classList.remove('hide');
-  document.body.classList.remove('locked'); scrollTo(0,0);
-  startSky();
+  if (counting) return;
+  counting = true;
+  document.activeElement.blur();   // close the phone keyboard
+  const box = $('count');
+  box.classList.remove('hide');
+  let n = 3;
+  (function step(){
+    if (n) { box.innerHTML = `<b>${n--}</b>`; return setTimeout(step, 1000); }
+    box.classList.add('hide');
+    $('login').classList.add('hide');
+    $('party').classList.remove('hide');
+    document.body.classList.remove('locked'); scrollTo(0,0);
+    startSky();
+  })();
 };
 new IntersectionObserver(e => e[0].isIntersecting && burst(), {threshold:.6}).observe($('cake'));
 $('box').onclick = () => {
